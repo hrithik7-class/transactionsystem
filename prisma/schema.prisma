@@ -1,0 +1,55 @@
+// prisma/schema.prisma
+// Database schema for wallet + orders system (PostgreSQL)
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Client {
+  id        String        @id @default(cuid())
+  createdAt DateTime      @default(now())
+  wallets   Wallet[]
+  orders    Order[]
+  ledger    WalletLedger[]
+}
+
+model Wallet {
+  id        String        @id @default(cuid())
+  clientId  String        @unique
+  client    Client        @relation(fields: [clientId], references: [id])
+  balance   Int           @default(0)
+  updatedAt DateTime     @updatedAt
+
+  @@index([clientId])
+}
+
+model WalletLedger {
+  id              String    @id @default(cuid())
+  clientId        String
+  client          Client    @relation(fields: [clientId], references: [id])
+  type            String
+  amount          Int
+  balanceAfter    Int
+  relatedOrderId  String?
+  createdAt       DateTime  @default(now())
+
+  @@index([clientId])
+  @@index([relatedOrderId])
+}
+
+model Order {
+  id             String    @id @default(cuid())
+  clientId       String
+  client         Client    @relation(fields: [clientId], references: [id])
+  amount         Int
+  status         String
+  fulfillmentId  String?
+  createdAt      DateTime  @default(now())
+
+  @@index([clientId])
+}
